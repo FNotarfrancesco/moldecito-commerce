@@ -18,6 +18,18 @@ export function calculateVolumeDiscount(
   return applicable[0]?.pct ?? 0;
 }
 
+export function getEffectiveUnitPrice(unitPrice: number, totalQty: number): number {
+  // Exact real Moldecito unit price tiers for standard cortante+sello ($2.899 base)
+  if (unitPrice === 2899) {
+    if (totalQty >= 80) return 1699;
+    if (totalQty >= 50) return 1999;
+    if (totalQty >= 20) return 2199;
+    return 2899;
+  }
+  const pct = calculateVolumeDiscount(totalQty);
+  return Math.round(unitPrice * (1 - pct / 100));
+}
+
 export function getNextDiscountTier(
   qty: number,
   tiers: VolumeDiscountTier[] = DEFAULT_SETTINGS.volumeDiscounts
@@ -42,12 +54,15 @@ export function calculateCartTotals(
 ): CartTotals {
   let subtotal = 0;
   let totalDiscount = 0;
+  // In Moldecito, you can combine any models across the cart to reach the quantity tier!
+  const totalCartQty = items.reduce((acc, i) => acc + i.qty, 0);
 
   const breakdown = items.map((item) => {
-    const discountPct = calculateVolumeDiscount(item.qty, tiers);
+    const discountPct = calculateVolumeDiscount(totalCartQty, tiers);
+    const effectiveUnit = getEffectiveUnitPrice(item.unitPrice, totalCartQty);
     const lineSubtotal = item.unitPrice * item.qty;
-    const lineDiscount = Math.round(lineSubtotal * (discountPct / 100));
-    const lineTotal = lineSubtotal - lineDiscount;
+    const lineTotal = effectiveUnit * item.qty;
+    const lineDiscount = lineSubtotal - lineTotal;
 
     subtotal += lineSubtotal;
     totalDiscount += lineDiscount;

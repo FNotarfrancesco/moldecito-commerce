@@ -1,6 +1,10 @@
-import { getSettings } from '../models/Settings.js';
 import type { IOrderItem } from '../models/interfaces.js';
-import { calculateVolumeDiscount, formatCurrency, formatPhoneForWhatsApp } from '../utils/helpers.js';
+import {
+  calculateVolumeDiscount,
+  getEffectiveUnitPrice,
+  formatCurrency,
+  formatPhoneForWhatsApp,
+} from '../utils/helpers.js';
 
 export interface DiscountBreakdown {
   itemId: string;
@@ -30,12 +34,15 @@ export function calculateTotals(
 
   let subtotal = 0;
   let totalDiscount = 0;
+  // Combine quantity across all models in the order to determine the volume tier
+  const totalOrderQty = items.reduce((acc, item) => acc + item.qty, 0);
 
   for (const item of items) {
-    const discountPct = calculateVolumeDiscount(item.qty, volumeDiscountTiers);
+    const discountPct = calculateVolumeDiscount(totalOrderQty, volumeDiscountTiers);
+    const effectiveUnit = getEffectiveUnitPrice(item.unitPrice, totalOrderQty, volumeDiscountTiers);
     const lineSubtotal = item.unitPrice * item.qty;
-    const lineDiscount = Math.round(lineSubtotal * (discountPct / 100));
-    const lineTotal = lineSubtotal - lineDiscount;
+    const lineTotal = effectiveUnit * item.qty;
+    const lineDiscount = lineSubtotal - lineTotal;
 
     subtotal += lineSubtotal;
     totalDiscount += lineDiscount;
@@ -52,8 +59,9 @@ export function calculateTotals(
     });
   }
 
-  const shipping = subtotal - totalDiscount >= shippingZone.freeFrom ? 0 : shippingZone.cost;
-  const total = subtotal - totalDiscount + shipping;
+  const netSubtotal = subtotal - totalDiscount;
+  const shipping = netSubtotal >= shippingZone.freeFrom ? 0 : shippingZone.cost;
+  const total = netSubtotal + shipping;
 
   return { subtotal, discount: totalDiscount, shipping, total, breakdown };
 }
@@ -66,15 +74,20 @@ export function buildWhatsAppMessage(
   shipping: { address: string; city: string; zip: string; zone: string },
   notes: string
 ): string {
+  const totalQty = items.reduce((acc, i) => acc + i.qty, 0);
   const lines = [
-    `Hola! Quiero encargar el pedido #${orderId}.`,
+    `Hola! Quiero encargar el pedido #${orderId} (${totalQty} u. en total).`,
     '',
     '📦 *Productos:*',
   ];
 
   for (const item of items) {
-    const discountText = item.discountPct > 0 ? ` (desc. ${item.discountPct}%)` : '';
-    lines.push(`- ${item.name} ×${item.qty} @ ${formatCurrency(item.unitPrice)} = ${formatCurrency(item.lineTotal)}${discountText}`);
+    const effectiveUnit = Math.round(item.lineTotal / item.qty);
+    const priceNote =
+      effectiveUnit < item.unitPrice
+        ? `${formatCurrency(effectiveUnit)} c/u (precio lista ${formatCurrency(item.unitPrice)})`
+        : `${formatCurrency(item.unitPrice)} c/u`;
+    lines.push(`- ${item.name} ×${item.qty} @ ${priceNote} = ${formatCurrency(item.lineTotal)}`);
   }
 
   lines.push(

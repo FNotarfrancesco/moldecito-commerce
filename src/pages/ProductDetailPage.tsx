@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Plus, Minus, Check, ArrowRight } from 'lucide-react';
+import { Plus, Minus, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Product } from '../types';
-import { fetchProductBySlug, getProductImageUrl, fetchFeaturedProducts } from '../lib/api';
-import { formatCurrency, calculateVolumeDiscount } from '../lib/orderUtils';
+import { fetchProductBySlug, getProductImageUrl, fetchProducts } from '../lib/api';
+import { formatCurrency, calculateVolumeDiscount, getEffectiveUnitPrice } from '../lib/orderUtils';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
@@ -15,6 +15,28 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
+
+  const scrollRelated = (direction: 'left' | 'right') => {
+    const container = carouselRef.current;
+    if (!container) return;
+    const scrollAmount = container.clientWidth * 0.78;
+    const maxScroll = container.scrollWidth - container.clientWidth;
+
+    if (direction === 'right') {
+      if (container.scrollLeft >= maxScroll - 16) {
+        container.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+      }
+    } else {
+      if (container.scrollLeft <= 16) {
+        container.scrollTo({ left: maxScroll, behavior: 'smooth' });
+      } else {
+        container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+      }
+    }
+  };
 
   useEffect(() => {
     if (!slug) return;
@@ -27,7 +49,9 @@ export default function ProductDetailPage() {
       })
       .finally(() => setLoading(false));
 
-    fetchFeaturedProducts().then(setRelated);
+    fetchProducts({ limit: 12 }).then((res) => {
+      setRelated(res.data.filter((p) => p.slug !== slug));
+    });
   }, [slug]);
 
   if (loading) {
@@ -61,8 +85,7 @@ export default function ProductDetailPage() {
 
   const categoryName = typeof product.category === 'object' ? product.category.name : 'Cortantes';
   const discountPct = calculateVolumeDiscount(qty, settings.volumeDiscounts);
-  const unitDiscount = Math.round(product.basePrice * (discountPct / 100));
-  const effectiveUnitPrice = product.basePrice - unitDiscount;
+  const effectiveUnitPrice = getEffectiveUnitPrice(product.basePrice, qty);
   const lineTotal = effectiveUnitPrice * qty;
 
   const images = product.images && product.images.length > 0 ? product.images : ['/assets/diseño3.jpeg'];
@@ -112,62 +135,130 @@ export default function ProductDetailPage() {
         {/* Product Information */}
         <div className="md:col-span-5 space-y-6">
           <div className="space-y-1.5">
-            <span className="text-[11px] font-bold tracking-[0.2em] text-gray-400 uppercase block">
+            <span className="text-xs font-extrabold tracking-[0.22em] text-[#e06c9f] uppercase block">
               {categoryName}
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-snug">
               {product.name}
             </h1>
             <div className="pt-2 flex items-baseline gap-3">
-              <span className="text-2xl font-bold text-gray-900">
+              <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">
                 {formatCurrency(effectiveUnitPrice)}
               </span>
               {discountPct > 0 && (
-                <span className="text-xs text-gray-400 line-through">
+                <span className="text-sm text-gray-400 line-through">
                   {formatCurrency(product.basePrice)}
                 </span>
               )}
+              <span className="text-xs font-semibold text-gray-500">por unidad</span>
             </div>
           </div>
 
-          {/* Discreet wholesale note */}
-          <div className="py-2.5 px-3.5 rounded-lg bg-gray-50 text-[11px] text-gray-600 border border-gray-100">
-            Precios mayoristas automáticos: <strong>20+ uds: 30% OFF</strong> · <strong>80+ uds: 51% OFF</strong>
+          {/* Simplified volume discount tiers matching Home */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#FBE4EE]/55 border border-[#F49BC2]/35 space-y-3">
+            <div>
+              <h3 className="text-sm sm:text-base font-extrabold text-[#262124]">
+                Cuantos más llevás, más barato te sale cada uno
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
+                Podés mezclar los diseños que quieras en tu carrito:
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                {
+                  label: 'De 1 a 19 moldes',
+                  minQty: 1,
+                  active: qty < 20,
+                  price: getEffectiveUnitPrice(product.basePrice, 1),
+                  savingText: 'Precio individual',
+                  highlight: false,
+                },
+                {
+                  label: 'Llevando 20 o más',
+                  minQty: 20,
+                  active: qty >= 20 && qty < 50,
+                  price: getEffectiveUnitPrice(product.basePrice, 20),
+                  savingText: `Ahorrás ${formatCurrency(product.basePrice - getEffectiveUnitPrice(product.basePrice, 20))} c/u`,
+                  highlight: false,
+                },
+                {
+                  label: 'Llevando 50 o más',
+                  minQty: 50,
+                  active: qty >= 50 && qty < 80,
+                  price: getEffectiveUnitPrice(product.basePrice, 50),
+                  savingText: `Ahorrás ${formatCurrency(product.basePrice - getEffectiveUnitPrice(product.basePrice, 50))} c/u`,
+                  highlight: false,
+                },
+                {
+                  label: 'Llevando 80 o más',
+                  minQty: 80,
+                  active: qty >= 80,
+                  price: getEffectiveUnitPrice(product.basePrice, 80),
+                  savingText: `¡Ahorrás ${formatCurrency(product.basePrice - getEffectiveUnitPrice(product.basePrice, 80))} c/u!`,
+                  highlight: true,
+                },
+              ].map((tier) => (
+                <button
+                  key={tier.label}
+                  type="button"
+                  onClick={() => setQty(tier.minQty)}
+                  className={`p-3 rounded-xl border text-left transition ${
+                    tier.active
+                      ? 'bg-white border-[#e06c9f] ring-2 ring-[#F49BC2]/40 shadow-xs'
+                      : tier.highlight
+                        ? 'bg-[#FBE4EE]/80 border-[#F49BC2]/60 hover:bg-white'
+                        : 'bg-white/85 border-white hover:border-[#F49BC2]/50 hover:bg-white'
+                  }`}
+                >
+                  <div className={`text-xs font-bold ${tier.highlight || tier.active ? 'text-[#d84e85]' : 'text-gray-600'}`}>
+                    {tier.label}
+                  </div>
+                  <div className="text-lg sm:text-xl font-extrabold text-[#262124] mt-0.5">
+                    {formatCurrency(tier.price)} <span className="text-xs font-semibold text-gray-500">c/u</span>
+                  </div>
+                  <div className={`text-xs font-bold mt-0.5 ${tier.minQty === 1 ? 'text-gray-400 font-medium' : 'text-[#d84e85]'}`}>
+                    {tier.savingText}
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Quantity Selector + Add Button */}
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">
-              <div className="flex items-center border border-gray-200 rounded-full bg-white px-2 py-1">
+              <div className="inline-flex items-center justify-between border border-gray-300 rounded-full bg-white px-2 py-1.5 min-w-[124px]">
                 <button
                   type="button"
                   onClick={() => setQty(Math.max(1, qty - 1))}
-                  className="p-1.5 text-gray-600 hover:text-black transition"
+                  className="w-8 h-8 flex items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 hover:text-black transition"
                   aria-label="Menos"
                 >
-                  <Minus size={14} />
+                  <Minus size={15} strokeWidth={2.2} />
                 </button>
                 <input
                   type="number"
                   min="1"
                   value={qty}
                   onChange={(e) => setQty(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-12 text-center text-xs font-bold text-gray-900 focus:outline-none"
+                  className="w-11 text-center text-sm sm:text-base font-extrabold text-gray-900 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 <button
                   type="button"
                   onClick={() => setQty(qty + 1)}
-                  className="p-1.5 text-gray-600 hover:text-black transition"
+                  className="w-8 h-8 flex items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 hover:text-black transition"
                   aria-label="Más"
                 >
-                  <Plus size={14} />
+                  <Plus size={15} strokeWidth={2.2} />
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => addItem(product, qty)}
-                className="flex-1 py-3.5 bg-[#151515] hover:bg-black text-white text-xs font-bold tracking-[0.16em] uppercase rounded-full transition shadow-xs"
+                className="flex-1 py-4 px-5 bg-[#151515] hover:bg-black text-white text-xs sm:text-sm font-bold tracking-[0.14em] uppercase rounded-full transition shadow-xs"
               >
                 Agregar al Carrito • {formatCurrency(lineTotal)}
               </button>
@@ -176,44 +267,79 @@ export default function ProductDetailPage() {
 
           {/* Description */}
           <div className="pt-4 border-t border-gray-100 space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900">
+            <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-gray-900">
               Descripción
             </h3>
-            <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
               {product.description}
             </p>
           </div>
 
           {/* Feature list */}
-          <div className="pt-2 space-y-2 text-xs text-gray-600">
-            <div className="flex items-center gap-2">
-              <Check size={15} className="text-gray-900" />
+          <div className="pt-2 space-y-2.5 text-sm text-gray-700">
+            <div className="flex items-center gap-2.5">
+              <Check size={17} className="text-[#d84e85] flex-shrink-0" strokeWidth={2.5} />
               <span>Agarre trasero patentado ergonómico</span>
             </div>
-            <div className="flex items-center gap-2">
-              <Check size={15} className="text-gray-900" />
+            <div className="flex items-center gap-2.5">
+              <Check size={17} className="text-[#d84e85] flex-shrink-0" strokeWidth={2.5} />
               <span>Filo nítido de alta precisión para masa y pasta</span>
             </div>
-            <div className="flex items-center gap-2">
-              <Check size={15} className="text-gray-900" />
+            <div className="flex items-center gap-2.5">
+              <Check size={17} className="text-[#d84e85] flex-shrink-0" strokeWidth={2.5} />
               <span>Envíos a todo el país desde Lomas de Zamora</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Related Products */}
+      {/* Related Products Carousel */}
       {related.length > 0 && (
-        <div className="pt-12 border-t border-gray-100 space-y-8">
-          <div className="text-center">
-            <h2 className="text-xl font-bold uppercase tracking-wider text-gray-900">
+        <div className="pt-14 border-t border-gray-100 space-y-8">
+          <div className="text-center space-y-2">
+            <span className="text-xs sm:text-sm font-extrabold tracking-[0.22em] text-[#e06c9f] uppercase block">
+              Seguí armando tu combo
+            </span>
+            <h2 className="text-[28px] sm:text-3xl font-extrabold tracking-tight text-gray-900">
               También te puede interesar
             </h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-            {related.slice(0, 4).map((p) => (
-              <ProductCard key={p._id} product={p} />
-            ))}
+
+          <div className="relative group/carousel px-2 sm:px-4">
+            {/* Left Arrow */}
+            <button
+              type="button"
+              onClick={() => scrollRelated('left')}
+              aria-label="Anterior"
+              className="absolute -left-2 sm:-left-4 top-[38%] -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center text-gray-800 hover:bg-[#FBE4EE] hover:border-[#F49BC2] hover:text-[#d84e85] transition"
+            >
+              <ChevronLeft size={22} strokeWidth={2.2} />
+            </button>
+
+            {/* Scrollable Track */}
+            <div
+              ref={carouselRef}
+              className="flex gap-5 sm:gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {related.map((p) => (
+                <div
+                  key={p._id}
+                  className="snap-start flex-shrink-0 w-[76%] sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)]"
+                >
+                  <ProductCard product={p} />
+                </div>
+              ))}
+            </div>
+
+            {/* Right Arrow */}
+            <button
+              type="button"
+              onClick={() => scrollRelated('right')}
+              aria-label="Siguiente"
+              className="absolute -right-2 sm:-right-4 top-[38%] -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center text-gray-800 hover:bg-[#FBE4EE] hover:border-[#F49BC2] hover:text-[#d84e85] transition"
+            >
+              <ChevronRight size={22} strokeWidth={2.2} />
+            </button>
           </div>
         </div>
       )}

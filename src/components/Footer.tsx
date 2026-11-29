@@ -42,17 +42,17 @@ export default function Footer() {
                   className="h-6 w-auto object-contain"
                 />
               </Link>
-              <p className="text-xs text-gray-700 leading-relaxed max-w-xs">
+              <p className="text-sm text-gray-700 leading-relaxed max-w-xs">
                 Herramientas de repostería y cortantes de precisión con agarre ergonómico patentado. Fabricación propia en Argentina.
               </p>
             </div>
 
             {/* Catalog links */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-[0.16em] text-gray-900">
+              <h4 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.16em] text-gray-900">
                 Catálogo
               </h4>
-              <ul className="space-y-2 text-xs text-gray-700">
+              <ul className="space-y-2.5 text-sm text-gray-700 font-medium">
                 <li>
                   <Link to="/catalogo" className="hover:text-rosa-700 transition">
                     Todos los Productos
@@ -70,7 +70,7 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link to="/catalogo?category=packs" className="hover:text-rosa-700 transition">
-                    Packs Especiales
+                    Kits Temáticos
                   </Link>
                 </li>
               </ul>
@@ -78,10 +78,10 @@ export default function Footer() {
 
             {/* Quick links */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-[0.16em] text-gray-900">
-                Ayuda & Pedidos
+              <h4 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.16em] text-gray-900">
+                Ayuda y Pedidos
               </h4>
-              <ul className="space-y-2 text-xs text-gray-700">
+              <ul className="space-y-2.5 text-sm text-gray-700 font-medium">
                 <li>
                   <Link to="/pedido" className="hover:text-rosa-700 transition">
                     Seguimiento de Pedido
@@ -102,10 +102,10 @@ export default function Footer() {
 
             {/* Contact */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-[0.16em] text-gray-900">
+              <h4 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.16em] text-gray-900">
                 Contacto
               </h4>
-              <ul className="space-y-2 text-xs text-gray-700">
+              <ul className="space-y-2.5 text-sm text-gray-700">
                 <li className="flex items-center gap-2">
                   <MapPin size={14} className="text-rosa-600 flex-shrink-0" />
                   <span>{settings.businessInfo.address}</span>

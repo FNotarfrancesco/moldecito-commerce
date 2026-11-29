@@ -69,27 +69,30 @@ export default function CatalogPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Catalog Header */}
       <div className="text-center space-y-2 pb-2">
+        <span className="text-xs sm:text-sm font-extrabold tracking-[0.22em] text-[#e06c9f] uppercase block">
+          Colección Completa
+        </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
           {currentCategory
             ? categories.find((c) => c.slug === currentCategory)?.name || 'Catálogo'
             : 'Catálogo de Modelos'}
         </h1>
-        <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto">
-          Diseño propio e impresión de alta definición con agarre ergonómico.
+        <p className="text-sm sm:text-base text-gray-600 max-w-lg mx-auto">
+          Diseño propio e impresión 3D de alta definición con agarre trasero. Combiná cualquier modelo para activar los descuentos por cantidad.
         </p>
       </div>
 
       {/* Clean Category Navigation & Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-5">
         {/* Category Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
             type="button"
             onClick={() => updateParam('category', null)}
-            className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-full transition ${
+            className={`px-5 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-full transition ${
               !currentCategory
                 ? 'bg-[#151515] text-white'
-                : 'text-gray-600 hover:text-black hover:bg-gray-100'
+                : 'text-gray-700 bg-gray-100/80 hover:text-black hover:bg-gray-200/70'
             }`}
           >
             Todos
@@ -99,10 +102,10 @@ export default function CatalogPage() {
               key={cat._id}
               type="button"
               onClick={() => updateParam('category', cat.slug)}
-              className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-full whitespace-nowrap transition ${
+              className={`px-5 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-full whitespace-nowrap transition ${
                 currentCategory === cat.slug
                   ? 'bg-[#151515] text-white'
-                  : 'text-gray-600 hover:text-black hover:bg-gray-100'
+                  : 'text-gray-700 bg-gray-100/80 hover:text-black hover:bg-gray-200/70'
               }`}
             >
               {cat.name}
@@ -111,16 +114,16 @@ export default function CatalogPage() {
         </div>
 
         {/* Search & Sort */}
-        <div className="flex items-center gap-3">
-          <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-56">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:w-64">
             <input
               type="text"
-              placeholder="Buscar modelo..."
+              placeholder="Buscar modelo o temática..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-8 pr-7 py-2 text-xs rounded-full border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-black transition"
+              className="w-full pl-9 pr-8 py-2.5 text-sm rounded-full border border-gray-300 bg-gray-50/60 focus:bg-white focus:outline-none focus:border-black transition"
             />
-            <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
+            <Search size={16} className="absolute left-3 top-3 text-gray-500" />
             {searchInput && (
               <button
                 type="button"
@@ -128,21 +131,21 @@ export default function CatalogPage() {
                   setSearchInput('');
                   updateParam('search', null);
                 }}
-                className="absolute right-2.5 top-2 text-gray-400 hover:text-gray-700"
+                className="absolute right-3 top-2.5 text-gray-500 hover:text-gray-800"
               >
-                <X size={14} />
+                <X size={16} />
               </button>
             )}
           </form>
 
-          <div className="flex items-center gap-1 border border-gray-200 rounded-full px-3 py-1.5 text-xs text-gray-700">
-            <ArrowUpDown size={13} className="text-gray-500" />
+          <div className="flex items-center justify-between sm:justify-start gap-2 border border-gray-300 rounded-full px-4 py-2.5 text-sm text-gray-800 bg-white">
+            <ArrowUpDown size={15} className="text-gray-500 flex-shrink-0" />
             <select
               value={currentSort}
               onChange={(e) => updateParam('sort', e.target.value)}
-              className="bg-transparent focus:outline-none text-xs font-medium cursor-pointer"
+              className="bg-transparent focus:outline-none text-sm font-semibold cursor-pointer w-full"
             >
-              <option value="-createdAt">Nuevos</option>
+              <option value="-createdAt">Más nuevos</option>
               <option value="basePrice">Menor precio</option>
               <option value="-basePrice">Mayor precio</option>
             </select>

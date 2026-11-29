@@ -141,3 +141,11 @@ export interface CheckoutFormData {
   notes?: string;
 }
 
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  role: 'owner' | 'editor';
+}
+
+

@@ -103,8 +103,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         },
       ];
     });
-    showToast(`¡Agregado al carrito: ${product.name}!`);
-    setIsDrawerOpen(true);
+    showToast(`Agregado: ${product.name}`);
   };
 
   const removeItem = (productId: string) => {

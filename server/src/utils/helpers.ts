@@ -33,3 +33,18 @@ export function calculateVolumeDiscount(qty: number, tiers: Array<{ minQty: numb
   const applicable = tiers.filter((t) => qty >= t.minQty).sort((a, b) => b.pct - a.pct);
   return applicable[0]?.pct ?? 0;
 }
+
+export function getEffectiveUnitPrice(
+  unitPrice: number,
+  totalQty: number,
+  tiers: Array<{ minQty: number; pct: number }> = []
+): number {
+  if (unitPrice === 2899) {
+    if (totalQty >= 80) return 1699;
+    if (totalQty >= 50) return 1999;
+    if (totalQty >= 20) return 2199;
+    return 2899;
+  }
+  const pct = calculateVolumeDiscount(totalQty, tiers);
+  return Math.round(unitPrice * (1 - pct / 100));
+}
