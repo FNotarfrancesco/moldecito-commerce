@@ -6,6 +6,7 @@ import {
   Package,
   FolderTree,
   Settings,
+  Users,
   LogOut,
   ExternalLink,
   Menu,
@@ -16,6 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 const ADMIN_NAV = [
   { name: 'Resumen', path: '/admin', icon: LayoutDashboard, end: true },
   { name: 'Pedidos', path: '/admin/ordenes', icon: ShoppingBag, end: false },
+  { name: 'Clientes', path: '/admin/clientes', icon: Users, end: false },
   { name: 'Productos', path: '/admin/productos', icon: Package, end: false },
   { name: 'Categorías', path: '/admin/categorias', icon: FolderTree, end: false },
   { name: 'Configuración', path: '/admin/configuracion', icon: Settings, end: false },

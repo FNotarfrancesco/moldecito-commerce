@@ -4,7 +4,7 @@ import { Product } from '../models/Product.js';
 import { Category } from '../models/Category.js';
 import { Order } from '../models/Order.js';
 import { Settings, getSettings } from '../models/Settings.js';
-import { User, type IUserModel } from '../models/index.js';
+import { User, Customer, type IUserModel } from '../models/index.js';
 import { requireAuth, requireRole, AuthRequest } from '../middleware/auth.js';
 import { validateBody, validateParams } from '../middleware/validation.js';
 import {
@@ -107,7 +107,7 @@ router.delete('/categories/:id', validateParams(objectIdParamSchema), async (req
 
 // ---- ORDERS ----
 router.get('/orders', async (req, res) => {
-  const { page = '1', limit = '20', status, search } = req.query;
+  const { page = '1', limit = '20', status, search, dateFrom, dateTo } = req.query;
   const filter: Record<string, any> = {};
   if (status) filter.status = status;
   if (search) {
@@ -116,6 +116,11 @@ router.get('/orders', async (req, res) => {
       { 'customer.name': { $regex: search, $options: 'i' } },
       { 'customer.phone': { $regex: search, $options: 'i' } },
     ];
+  }
+  if (dateFrom || dateTo) {
+    filter.createdAt = {};
+    if (dateFrom) filter.createdAt.$gte = new Date(`${dateFrom}T00:00:00`);
+    if (dateTo) filter.createdAt.$lte = new Date(`${dateTo}T23:59:59.999`);
   }
 
   const pageNum = Math.max(1, parseInt(page as string));
@@ -137,9 +142,71 @@ router.get('/orders/:id', validateParams(objectIdParamSchema), async (req, res) 
 });
 
 router.patch('/orders/:id/status', validateParams(objectIdParamSchema), validateBody(updateOrderStatusSchema), async (req, res) => {
-  const order = await Order.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true });
-  if (!order) throw new AppError(404, 'Pedido no encontrado');
-  res.json({ data: order });
+  const existingOrder = await Order.findById(req.params.id);
+  if (!existingOrder) throw new AppError(404, 'Pedido no encontrado');
+
+  const prevStatus = existingOrder.status;
+  const nextStatus = req.body.status;
+  const wasConfirmed = prevStatus !== 'pending_payment' && prevStatus !== 'cancelled';
+  const isNowConfirmed = nextStatus !== 'pending_payment' && nextStatus !== 'cancelled';
+
+  existingOrder.status = nextStatus;
+  await existingOrder.save();
+
+  // Si pasa de pendiente/cancelado a pagado/confirmado, sumar al histórico del cliente; si se revierte, restar
+  if (!wasConfirmed && isNowConfirmed) {
+    await Customer.findOneAndUpdate(
+      { email: existingOrder.customer.email.toLowerCase().trim() },
+      { $inc: { ordersCount: 1, totalSpent: existingOrder.totals.total } }
+    );
+  } else if (wasConfirmed && !isNowConfirmed) {
+    await Customer.findOneAndUpdate(
+      { email: existingOrder.customer.email.toLowerCase().trim() },
+      { $inc: { ordersCount: -1, totalSpent: -existingOrder.totals.total } }
+    );
+  }
+
+  res.json({ data: existingOrder });
+});
+
+// ---- CUSTOMERS (CRM) ----
+router.get('/customers', async (req, res) => {
+  const { search, segment } = req.query;
+  const filter: Record<string, any> = {};
+  if (search) {
+    filter.$or = [
+      { name: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
+      { phone: { $regex: search, $options: 'i' } },
+      { city: { $regex: search, $options: 'i' } },
+    ];
+  }
+  if (segment === 'recurrent') {
+    filter.ordersCount = { $gte: 2 };
+  } else if (segment === 'wholesale') {
+    filter.totalSpent = { $gte: 50000 };
+  }
+
+  const customers = await Customer.find(filter).sort('-lastOrderAt').limit(500).lean();
+  res.json({ data: customers });
+});
+
+// GET /api/admin/customers/orders - Historial completo de pedidos de un cliente
+router.get('/customers/orders', async (req, res) => {
+  const { email, phone } = req.query;
+  const orConditions: Record<string, any>[] = [];
+  if (email) {
+    orConditions.push({ 'customer.email': (email as string).toLowerCase().trim() });
+  }
+  if (phone) {
+    orConditions.push({ 'customer.phone': (phone as string).trim() });
+  }
+  if (orConditions.length === 0) {
+    res.json({ data: [] });
+    return;
+  }
+  const orders = await Order.find({ $or: orConditions }).sort('-createdAt').lean();
+  res.json({ data: orders });
 });
 
 // ---- SETTINGS ----

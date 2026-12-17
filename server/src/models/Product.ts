@@ -9,6 +9,7 @@ const productSchema = new Schema<IProduct>(
     images: [{ type: String, default: [] }], // Cloudinary public_ids
     category: { type: Schema.Types.ObjectId, ref: 'Category', required: true },
     basePrice: { type: Number, required: true, min: 0 },
+    salePrice: { type: Number, min: 0 },
     stock: { type: Number, min: 0, default: 0 },
     active: { type: Boolean, default: true },
     featured: { type: Boolean, default: false },

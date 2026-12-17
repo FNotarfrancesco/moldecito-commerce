@@ -6,6 +6,7 @@ export interface Product {
   images: string[];
   category: string | { _id: string; name: string; slug: string };
   basePrice: number;
+  salePrice?: number;
   stock?: number;
   active: boolean;
   featured: boolean;
@@ -54,6 +55,7 @@ export interface CartItem {
   name: string;
   qty: number;
   unitPrice: number;
+  originalPrice?: number;
   image: string;
 }
 
@@ -146,6 +148,22 @@ export interface AdminUser {
   email: string;
   name: string;
   role: 'owner' | 'editor';
+}
+
+export interface CustomerRecord {
+  _id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  zip: string;
+  zone: string;
+  ordersCount: number;
+  pendingOrdersCount?: number;
+  totalSpent: number;
+  lastOrderAt: string;
+  lastOrderShortId: string;
 }
 
 

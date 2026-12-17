@@ -3,7 +3,12 @@ import { useParams, Link } from 'react-router-dom';
 import { Plus, Minus, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Product } from '../types';
 import { fetchProductBySlug, getProductImageUrl, fetchProducts } from '../lib/api';
-import { formatCurrency, calculateVolumeDiscount, getEffectiveUnitPrice } from '../lib/orderUtils';
+import {
+  formatCurrency,
+  calculateVolumeDiscount,
+  getEffectiveUnitPrice,
+  getProductOffer,
+} from '../lib/orderUtils';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
@@ -84,8 +89,9 @@ export default function ProductDetailPage() {
   }
 
   const categoryName = typeof product.category === 'object' ? product.category.name : 'Cortantes';
+  const offer = getProductOffer(product);
   const discountPct = calculateVolumeDiscount(qty, settings.volumeDiscounts);
-  const effectiveUnitPrice = getEffectiveUnitPrice(product.basePrice, qty);
+  const effectiveUnitPrice = getEffectiveUnitPrice(offer.effectiveBasePrice, qty);
   const lineTotal = effectiveUnitPrice * qty;
 
   const images = product.images && product.images.length > 0 ? product.images : ['/assets/diseño3.jpeg'];
@@ -135,19 +141,31 @@ export default function ProductDetailPage() {
         {/* Product Information */}
         <div className="md:col-span-5 space-y-6">
           <div className="space-y-1.5">
-            <span className="text-xs font-extrabold tracking-[0.22em] text-[#e06c9f] uppercase block">
-              {categoryName}
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-extrabold tracking-[0.22em] text-[#e06c9f] uppercase block">
+                {categoryName}
+              </span>
+              {offer.hasOffer && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#d84e85] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  -{offer.discountPct}% OFF • En Oferta
+                </span>
+              )}
+            </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-snug">
               {product.name}
             </h1>
-            <div className="pt-2 flex items-baseline gap-3">
-              <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+            <div className="pt-2 flex flex-wrap items-baseline gap-3">
+              <span className="text-3xl sm:text-4xl font-black tracking-tight text-[#262124]">
                 {formatCurrency(effectiveUnitPrice)}
               </span>
-              {discountPct > 0 && (
-                <span className="text-sm text-gray-400 line-through">
+              {(offer.hasOffer || discountPct > 0 || effectiveUnitPrice < product.basePrice) && (
+                <span className="text-base sm:text-lg font-semibold text-gray-400 line-through">
                   {formatCurrency(product.basePrice)}
+                </span>
+              )}
+              {offer.hasOffer && (
+                <span className="px-2.5 py-1 rounded-full bg-[#FBE4EE] text-[#d84e85] text-xs font-extrabold">
+                  Ahorrás {formatCurrency(product.basePrice - effectiveUnitPrice)} c/u
                 </span>
               )}
               <span className="text-xs font-semibold text-gray-500">por unidad</span>

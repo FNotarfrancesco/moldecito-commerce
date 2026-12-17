@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Product } from '../models/Product.js';
 import { Category } from '../models/Category.js';
-import { Order, type IOrder } from '../models/index.js';
+import { Order, Customer, type IOrder } from '../models/index.js';
 import { getSettings } from '../models/index.js';
 import { calculateTotals, buildWhatsAppMessage, getWhatsAppUrl } from '../services/orderService.js';
 import { generateShortId } from '../utils/helpers.js';
@@ -40,6 +40,16 @@ router.get('/products', async (req, res) => {
       .lean(),
     Product.countDocuments(filter),
   ]);
+
+  if (sort === 'basePrice' || sort === '-basePrice') {
+    const getEff = (p: any) =>
+      typeof p.salePrice === 'number' && p.salePrice > 0 && p.salePrice < p.basePrice
+        ? p.salePrice
+        : p.basePrice;
+    products.sort((a, b) =>
+      sort === 'basePrice' ? getEff(a) - getEff(b) : getEff(b) - getEff(a)
+    );
+  }
 
   res.json({
     data: products,
@@ -146,6 +156,28 @@ router.post('/orders/draft', orderDraftLimiter, validateBody(checkoutSchema), as
     statusHistory: [{ status: 'pending_payment', at: new Date(), by: 'customer' }],
     whatsappSentAt: new Date(),
   });
+
+  // Registrar contacto del cliente en Customer al crear el pedido (sin sumar totalSpent hasta que se confirme el pago)
+  await Customer.findOneAndUpdate(
+    { email: customer.email.toLowerCase().trim() },
+    {
+      $set: {
+        name: customer.name.trim(),
+        phone: customer.phone.trim(),
+        address: shipping.address.trim(),
+        city: shipping.city.trim(),
+        zip: shipping.zip.trim(),
+        zone: shipping.zone,
+        lastOrderAt: new Date(),
+        lastOrderShortId: order.shortId,
+      },
+      $setOnInsert: {
+        ordersCount: 0,
+        totalSpent: 0,
+      },
+    },
+    { upsert: true, new: true }
+  );
 
   // Construir mensaje WhatsApp
   const message = buildWhatsAppMessage(

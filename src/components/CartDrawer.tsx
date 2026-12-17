@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ArrowRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { formatCurrency, getEffectiveUnitPrice } from '../lib/orderUtils';
+import { formatCurrency, getEffectiveUnitPrice, getStandardPriceScale } from '../lib/orderUtils';
 
 export default function CartDrawer() {
   const {
@@ -33,6 +33,7 @@ export default function CartDrawer() {
   if (!isDrawerOpen) return null;
 
   const totalCartQty = items.reduce((acc, i) => acc + i.qty, 0);
+  const priceScale = getStandardPriceScale();
 
   const handleCheckout = () => {
     closeDrawer();
@@ -86,19 +87,19 @@ export default function CartDrawer() {
                 <div className="p-3.5 rounded-2xl bg-[#FBE4EE]/75 border border-[#F49BC2]/45 text-sm text-[#262124]">
                   {totalCartQty < 20 ? (
                     <p>
-                      ¡Sumá <strong className="text-[#d84e85]">{20 - totalCartQty} moldes más</strong> (de cualquier diseño) para que cada uno te salga <strong>$2.199</strong>!
+                      ¡Sumá <strong className="text-[#d84e85]">{20 - totalCartQty} moldes más</strong> (de cualquier diseño) para que cada uno te salga <strong>{formatCurrency(priceScale.tier20)}</strong>!
                     </p>
                   ) : totalCartQty < 50 ? (
                     <p>
-                      <strong className="text-[#d84e85]">¡Combo 20+ activado ($2.199 c/u)!</strong> Sumá {50 - totalCartQty} más para bajar a <strong>$1.999 c/u</strong>.
+                      <strong className="text-[#d84e85]">¡Combo 20+ activado ({formatCurrency(priceScale.tier20)} c/u)!</strong> Sumá {50 - totalCartQty} más para bajar a <strong>{formatCurrency(priceScale.tier50)} c/u</strong>.
                     </p>
                   ) : totalCartQty < 80 ? (
                     <p>
-                      <strong className="text-[#d84e85]">¡Combo 50+ activado ($1.999 c/u)!</strong> Sumá {80 - totalCartQty} más para el mejor precio de <strong>$1.699 c/u</strong>.
+                      <strong className="text-[#d84e85]">¡Combo 50+ activado ({formatCurrency(priceScale.tier50)} c/u)!</strong> Sumá {80 - totalCartQty} más para el mejor precio de <strong>{formatCurrency(priceScale.tier80)} c/u</strong>.
                     </p>
                   ) : (
                     <p className="font-bold text-[#d84e85]">
-                      ¡Tenés activado el mejor precio mayorista ($1.699 c/u)!
+                      ¡Tenés activado el mejor precio mayorista ({formatCurrency(priceScale.tier80)} c/u)!
                     </p>
                   )}
                 </div>

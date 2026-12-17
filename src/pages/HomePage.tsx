@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Truck, Award, MessageCircle, Star, ExternalLink, ChevronDown, ShieldCheck } from 'lucide-react';
 import type { Product, Category } from '../types';
 import { fetchFeaturedProducts, fetchCategories } from '../lib/api';
+import { formatCurrency, getStandardPriceScale } from '../lib/orderUtils';
 import ProductCard from '../components/ProductCard';
 
 /* Crisp infinite-resolution SVG clouds with clean flat bases and round circular domes */
@@ -196,6 +197,8 @@ export default function HomePage() {
     },
   ];
 
+  const priceScale = getStandardPriceScale();
+
   return (
     <div className="space-y-16 sm:space-y-20 pb-16">
       {/* Hero Section — 3-Layer Live Illustration (Sky + Infinite Clouds + Foreground Mountains & Arch) */}
@@ -380,7 +383,7 @@ export default function HomePage() {
             </div>
             <div className="space-y-1">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold text-[#262124]">$2.899</span>
+                <span className="text-3xl font-extrabold text-[#262124]">{formatCurrency(priceScale.tier1)}</span>
                 <span className="text-sm font-semibold text-gray-600">c/u</span>
               </div>
               <p className="text-sm text-gray-600">
@@ -401,12 +404,12 @@ export default function HomePage() {
             </div>
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-[#262124]">$2.199</span>
+                <span className="text-3xl font-extrabold text-[#262124]">{formatCurrency(priceScale.tier20)}</span>
                 <span className="text-sm font-semibold text-gray-600">c/u</span>
-                <span className="text-sm text-gray-400 line-through">$2.899</span>
+                <span className="text-sm text-gray-400 line-through">{formatCurrency(priceScale.tier1)}</span>
               </div>
               <span className="inline-block px-3.5 py-1 rounded-full bg-[#FBE4EE] text-[#d84e85] text-xs sm:text-sm font-extrabold">
-                Ahorrás $700 por molde
+                Ahorrás {formatCurrency(priceScale.tier1 - priceScale.tier20)} por molde
               </span>
             </div>
           </div>
@@ -423,12 +426,12 @@ export default function HomePage() {
             </div>
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-[#262124]">$1.999</span>
+                <span className="text-3xl font-extrabold text-[#262124]">{formatCurrency(priceScale.tier50)}</span>
                 <span className="text-sm font-semibold text-gray-600">c/u</span>
-                <span className="text-sm text-gray-400 line-through">$2.899</span>
+                <span className="text-sm text-gray-400 line-through">{formatCurrency(priceScale.tier1)}</span>
               </div>
               <span className="inline-block px-3.5 py-1 rounded-full bg-[#FBE4EE] text-[#d84e85] text-xs sm:text-sm font-extrabold">
-                Ahorrás $900 por molde
+                Ahorrás {formatCurrency(priceScale.tier1 - priceScale.tier50)} por molde
               </span>
             </div>
           </div>
@@ -448,12 +451,12 @@ export default function HomePage() {
             </div>
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-[#262124]">$1.699</span>
+                <span className="text-3xl font-extrabold text-[#262124]">{formatCurrency(priceScale.tier80)}</span>
                 <span className="text-sm font-semibold text-gray-700">c/u</span>
-                <span className="text-sm text-gray-400 line-through">$2.899</span>
+                <span className="text-sm text-gray-400 line-through">{formatCurrency(priceScale.tier1)}</span>
               </div>
               <span className="inline-block px-3.5 py-1 rounded-full bg-[#d84e85] text-white text-xs sm:text-sm font-extrabold">
-                ¡Ahorrás $1.200 por molde!
+                ¡Ahorrás {formatCurrency(priceScale.tier1 - priceScale.tier80)} por molde!
               </span>
             </div>
           </div>
@@ -682,7 +685,7 @@ export default function HomePage() {
             Reseñas Reales
           </span>
           <h2 className="text-[26px] sm:text-3xl font-extrabold text-[#262124] tracking-tight">
-            Lo que dicen nuestras clientas
+            Lo que dicen nuestros clientes
           </h2>
           <div className="flex items-center justify-center gap-2 pt-1 text-sm text-gray-600 font-medium">
             <span className="flex items-center text-amber-400">

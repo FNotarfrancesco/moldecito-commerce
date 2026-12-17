@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import type { CartItem, Product, ShippingZone, CartTotals, SiteSettings } from '../types';
-import { calculateCartTotals } from '../lib/orderUtils';
+import { calculateCartTotals, getProductOffer } from '../lib/orderUtils';
 import { fetchSettings, DEFAULT_SETTINGS, getProductImageUrl } from '../lib/api';
 
 interface CartContextType {
@@ -84,11 +84,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addItem = (product: Product, qty = 1) => {
+    const offer = getProductOffer(product);
     setItems((prev) => {
       const existing = prev.find((i) => i.productId === product._id);
       if (existing) {
         return prev.map((i) =>
-          i.productId === product._id ? { ...i, qty: i.qty + qty } : i
+          i.productId === product._id
+            ? {
+                ...i,
+                qty: i.qty + qty,
+                unitPrice: offer.effectiveBasePrice,
+                originalPrice: offer.originalPrice,
+              }
+            : i
         );
       }
       return [
@@ -98,7 +106,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           slug: product.slug,
           name: product.name,
           qty,
-          unitPrice: product.basePrice,
+          unitPrice: offer.effectiveBasePrice,
+          originalPrice: offer.originalPrice,
           image: getProductImageUrl(product.images?.[0]),
         },
       ];

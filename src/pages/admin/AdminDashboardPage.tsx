@@ -74,18 +74,20 @@ export default function AdminDashboardPage() {
             Resumen de Moldecito
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <Link
-            to="/admin/ordenes"
-            className="px-5 py-2.5 rounded-full bg-[#151515] hover:bg-black text-white text-xs font-bold uppercase tracking-wider transition"
-          >
-            Ver todos los pedidos
-          </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/admin/productos"
-            className="px-5 py-2.5 rounded-full border border-gray-300 bg-white hover:border-black text-gray-800 text-xs font-bold uppercase tracking-wider transition"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#FBE4EE] hover:bg-[#F49BC2] text-[#d84e85] hover:text-white border border-[#F49BC2]/50 text-xs sm:text-sm font-extrabold uppercase tracking-wider transition shadow-2xs"
           >
-            Gestionar Productos ({products.length})
+            <Package size={16} />
+            <span>Gestionar Productos ({products.length})</span>
+          </Link>
+          <Link
+            to="/admin/ordenes"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#151515] hover:bg-black text-white text-xs sm:text-sm font-bold uppercase tracking-wider transition shadow-xs"
+          >
+            <ShoppingBag size={16} />
+            <span>Ver todos los pedidos</span>
           </Link>
         </div>
       </div>

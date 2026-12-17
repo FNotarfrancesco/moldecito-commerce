@@ -7,6 +7,7 @@ export interface IProduct extends Document {
   images: string[]; // Cloudinary public_ids
   category: Types.ObjectId;
   basePrice: number; // en ARS, precio unitario sin descuento
+  salePrice?: number; // en ARS, precio promocional en oferta (opcional)
   stock?: number;
   active: boolean;
   featured: boolean;
@@ -96,6 +97,22 @@ export interface IUser extends Document {
   role: 'owner' | 'editor';
   active: boolean;
   lastLoginAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ICustomer extends Document {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  zip: string;
+  zone: string;
+  ordersCount: number;
+  totalSpent: number;
+  lastOrderAt: Date;
+  lastOrderShortId: string;
   createdAt: Date;
   updatedAt: Date;
 }

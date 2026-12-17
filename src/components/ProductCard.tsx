@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Minus } from 'lucide-react';
 import type { Product } from '../types';
-import { formatCurrency } from '../lib/orderUtils';
+import { formatCurrency, getProductOffer } from '../lib/orderUtils';
 import { getProductImageUrl } from '../lib/api';
 import { useCart } from '../context/CartContext';
 
@@ -16,10 +16,11 @@ export default function ProductCard({ product }: ProductCardProps) {
   const imageUrl = getProductImageUrl(product.images?.[0]);
   const cartItem = items.find((i) => i.productId === product._id);
   const currentQty = cartItem?.qty || 0;
+  const offer = getProductOffer(product);
 
   return (
-    <div className="group flex flex-col justify-between">
-      <div>
+    <div className="group h-full flex flex-col justify-between">
+      <div className="flex-1 flex flex-col">
         {/* Clean Image Container */}
         <Link
           to={`/producto/${product.slug}`}
@@ -31,6 +32,13 @@ export default function ProductCard({ product }: ProductCardProps) {
             loading="lazy"
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
           />
+
+          {/* Promotional Offer Badge */}
+          {offer.hasOffer && (
+            <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-[#d84e85] text-white text-xs font-extrabold uppercase tracking-wider shadow-xs">
+              -{offer.discountPct}% OFF
+            </span>
+          )}
 
           {/* Desktop Quick Add / Inline Stepper on Image Bottom */}
           <div
@@ -86,20 +94,30 @@ export default function ProductCard({ product }: ProductCardProps) {
         </Link>
 
         {/* Product Info */}
-        <div className="space-y-1">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block">
+        <div className="flex-1 flex flex-col">
+          <span className="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">
             {categoryName}
           </span>
           <Link
             to={`/producto/${product.slug}`}
-            className="font-bold text-sm sm:text-base text-[#262124] hover:text-rosa-600 transition line-clamp-2 block leading-snug"
+            className="font-bold text-sm sm:text-[15px] text-[#262124] hover:text-rosa-600 transition line-clamp-2 block leading-snug min-h-[2.65rem]"
           >
             {product.name}
           </Link>
-          <div className="pt-0.5">
-            <span className="text-base sm:text-lg font-extrabold text-[#262124]">
-              {formatCurrency(product.basePrice)}
+          <div className="mt-auto pt-2 flex flex-wrap items-baseline gap-2">
+            <span className="text-xl sm:text-2xl font-black tracking-tight text-[#262124] leading-none">
+              {formatCurrency(offer.effectiveBasePrice)}
             </span>
+            {offer.hasOffer && (
+              <>
+                <span className="text-xs sm:text-sm font-semibold text-gray-400 line-through">
+                  {formatCurrency(offer.originalPrice)}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#FBE4EE] text-[#d84e85] text-[11px] font-extrabold leading-none">
+                  -{offer.discountPct}%
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>

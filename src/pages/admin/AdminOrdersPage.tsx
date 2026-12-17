@@ -10,10 +10,13 @@ import {
   X,
   ChevronDown,
   Package,
+  Calendar,
+  Printer,
 } from 'lucide-react';
 import type { Order, OrderStatus } from '../../types';
 import { fetchAdminOrders, updateAdminOrderStatus } from '../../lib/adminApi';
 import { formatCurrency } from '../../lib/orderUtils';
+import { openOrderReceipt } from '../../lib/receiptPrinter';
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string; badgeClass: string }[] = [
   {
@@ -53,6 +56,9 @@ export default function AdminOrdersPage() {
   const initialSearch = searchParams.get('search') || '';
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
+  const [datePreset, setDatePreset] = useState<'all' | 'today' | '7d' | '30d' | 'custom'>('all');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -67,11 +73,41 @@ export default function AdminOrdersPage() {
     }));
   };
 
+  const applyDatePreset = (preset: 'all' | 'today' | '7d' | '30d' | 'custom') => {
+    setDatePreset(preset);
+    const today = new Date();
+    const toLocalIsoDate = (d: Date) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    if (preset === 'all') {
+      setDateFrom('');
+      setDateTo('');
+    } else if (preset === 'today') {
+      const iso = toLocalIsoDate(today);
+      setDateFrom(iso);
+      setDateTo(iso);
+    } else if (preset === '7d') {
+      const past = new Date(today.getTime() - 86400000 * 7);
+      setDateFrom(toLocalIsoDate(past));
+      setDateTo(toLocalIsoDate(today));
+    } else if (preset === '30d') {
+      const past = new Date(today.getTime() - 86400000 * 30);
+      setDateFrom(toLocalIsoDate(past));
+      setDateTo(toLocalIsoDate(today));
+    }
+  };
+
   const loadOrders = () => {
     setLoading(true);
     fetchAdminOrders({
       status: statusFilter || undefined,
       search: searchQuery.trim() || undefined,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
     })
       .then((data) => {
         setOrders(data);
@@ -85,7 +121,7 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     loadOrders();
-  }, [statusFilter, searchQuery]);
+  }, [statusFilter, searchQuery, dateFrom, dateTo]);
 
   const handleStatusChange = async (order: Order, newStatus: OrderStatus) => {
     if (order.status === newStatus) return;
@@ -207,6 +243,77 @@ export default function AdminOrdersPage() {
             )}
           </div>
         </div>
+
+        {/* Date Range Filter Row */}
+        <div className="pt-3.5 border-t border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-gray-500 mr-1">
+              <Calendar size={14} className="text-[#d84e85]" />
+              <span>Fecha:</span>
+            </div>
+
+            {[
+              { key: 'all', label: 'Todas las fechas' },
+              { key: 'today', label: 'Hoy' },
+              { key: '7d', label: 'Últimos 7 días' },
+              { key: '30d', label: 'Últimos 30 días' },
+              { key: 'custom', label: 'Rango personalizado' },
+            ].map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() =>
+                  applyDatePreset(p.key as 'all' | 'today' | '7d' | '30d' | 'custom')
+                }
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                  datePreset === p.key
+                    ? 'bg-[#FBE4EE] text-[#d84e85] border border-[#F49BC2]'
+                    : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200/70'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="font-bold text-gray-500">Desde:</span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDatePreset('custom');
+                  setDateFrom(e.target.value);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white text-xs font-bold text-gray-800 focus:outline-none focus:border-black"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="font-bold text-gray-500">Hasta:</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDatePreset('custom');
+                  setDateTo(e.target.value);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white text-xs font-bold text-gray-800 focus:outline-none focus:border-black"
+              />
+            </div>
+
+            {(dateFrom || dateTo) && (
+              <button
+                type="button"
+                onClick={() => applyDatePreset('all')}
+                className="text-xs font-bold text-[#d84e85] hover:underline px-1"
+              >
+                Limpiar fecha
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Orders List */}
@@ -275,24 +382,34 @@ export default function AdminOrdersPage() {
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:flex items-center gap-2">
+                    <div className="grid grid-cols-3 sm:flex items-center gap-2">
                       <a
                         href={buildCustomerWhatsAppLink(order)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider whitespace-nowrap transition"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider whitespace-nowrap transition"
                       >
-                        <MessageCircle size={15} />
-                        <span>Avisar por WhatsApp</span>
+                        <MessageCircle size={14} />
+                        <span>WhatsApp</span>
                       </a>
+
+                      <button
+                        type="button"
+                        onClick={() => openOrderReceipt(order)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#FBE4EE] hover:bg-[#F49BC2] text-[#d84e85] hover:text-white border border-[#F49BC2]/50 text-xs font-extrabold uppercase tracking-wider whitespace-nowrap transition"
+                        title="Descargar o imprimir comprobante / remito del pedido"
+                      >
+                        <Printer size={14} />
+                        <span>Comprobante</span>
+                      </button>
 
                       <Link
                         to={`/pedido/${order.shortId}`}
                         target="_blank"
-                        className="inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-xl border border-gray-200 hover:border-black text-xs font-bold text-gray-700 whitespace-nowrap transition"
+                        className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-gray-200 hover:border-black text-xs font-bold text-gray-700 whitespace-nowrap transition"
                         title="Ver pantalla pública de seguimiento"
                       >
-                        <span>Ver Tracking</span>
+                        <span>Tracking</span>
                         <ExternalLink size={13} />
                       </Link>
                     </div>
@@ -320,7 +437,7 @@ export default function AdminOrdersPage() {
                       <div className="p-3 rounded-xl bg-[#FBE4EE]/60 border border-[#F49BC2]/40 text-xs sm:text-sm text-[#262124] flex items-start gap-2">
                         <FileText size={15} className="text-[#d84e85] flex-shrink-0 mt-0.5" />
                         <span>
-                          <strong>Nota de la clienta:</strong> {order.notes}
+                          <strong>Nota del cliente:</strong> {order.notes}
                         </span>
                       </div>
                     )}

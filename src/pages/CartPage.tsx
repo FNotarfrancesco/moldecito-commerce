@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, Plus, Minus, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { formatCurrency, getEffectiveUnitPrice } from '../lib/orderUtils';
+import { formatCurrency, getEffectiveUnitPrice, getStandardPriceScale } from '../lib/orderUtils';
 
 export default function CartPage() {
   const {
@@ -18,6 +18,7 @@ export default function CartPage() {
   const navigate = useNavigate();
 
   const totalCartQty = items.reduce((acc, i) => acc + i.qty, 0);
+  const priceScale = getStandardPriceScale();
 
   if (items.length === 0) {
     return (
@@ -62,19 +63,19 @@ export default function CartPage() {
       <div className="p-4 rounded-2xl bg-[#FBE4EE]/75 border border-[#F49BC2]/45 text-sm sm:text-base text-[#262124]">
         {totalCartQty < 20 ? (
           <p>
-            ¡Sumá <strong className="text-[#d84e85]">{20 - totalCartQty} moldes más</strong> (combinando cualquier diseño) para que cada uno te salga <strong>$2.199</strong> en lugar de $2.899!
+            ¡Sumá <strong className="text-[#d84e85]">{20 - totalCartQty} moldes más</strong> (combinando cualquier diseño) para que cada uno te salga <strong>{formatCurrency(priceScale.tier20)}</strong> en lugar de {formatCurrency(priceScale.tier1)}!
           </p>
         ) : totalCartQty < 50 ? (
           <p>
-            <strong className="text-[#d84e85]">¡Combo 20+ activado ($2.199 c/u)!</strong> Si sumás {50 - totalCartQty} moldes más, cada uno baja a <strong>$1.999 c/u</strong>.
+            <strong className="text-[#d84e85]">¡Combo 20+ activado ({formatCurrency(priceScale.tier20)} c/u)!</strong> Si sumás {50 - totalCartQty} moldes más, cada uno baja a <strong>{formatCurrency(priceScale.tier50)} c/u</strong>.
           </p>
         ) : totalCartQty < 80 ? (
           <p>
-            <strong className="text-[#d84e85]">¡Combo 50+ activado ($1.999 c/u)!</strong> Si sumás {80 - totalCartQty} moldes más, accedés al mejor precio mayorista de <strong>$1.699 c/u</strong>.
+            <strong className="text-[#d84e85]">¡Combo 50+ activado ({formatCurrency(priceScale.tier50)} c/u)!</strong> Si sumás {80 - totalCartQty} moldes más, accedés al mejor precio mayorista de <strong>{formatCurrency(priceScale.tier80)} c/u</strong>.
           </p>
         ) : (
           <p className="font-bold text-[#d84e85]">
-            ¡Tenés activado el mejor precio mayorista ($1.699 por molde)!
+            ¡Tenés activado el mejor precio mayorista ({formatCurrency(priceScale.tier80)} por molde)!
           </p>
         )}
       </div>

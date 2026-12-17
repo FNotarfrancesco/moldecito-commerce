@@ -7,6 +7,7 @@ export const createProductSchema = z.object({
   images: z.array(z.string()).min(1).max(10),
   category: z.string().regex(/^[0-9a-fA-F]{24}$/), // ObjectId
   basePrice: z.number().positive(),
+  salePrice: z.number().positive().nullable().optional(),
   stock: z.number().int().nonnegative().optional(),
   active: z.boolean().optional(),
   featured: z.boolean().optional(),

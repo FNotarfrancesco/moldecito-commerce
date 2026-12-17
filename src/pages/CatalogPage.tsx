@@ -83,15 +83,15 @@ export default function CatalogPage() {
       </div>
 
       {/* Clean Category Navigation & Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-5">
-        {/* Category Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 pb-5">
+        {/* Category Tabs — flex-wrap ensures no category is ever clipped */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => updateParam('category', null)}
-            className={`px-5 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-full transition ${
+            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-full whitespace-nowrap transition ${
               !currentCategory
-                ? 'bg-[#151515] text-white'
+                ? 'bg-[#151515] text-white shadow-2xs'
                 : 'text-gray-700 bg-gray-100/80 hover:text-black hover:bg-gray-200/70'
             }`}
           >
@@ -102,9 +102,9 @@ export default function CatalogPage() {
               key={cat._id}
               type="button"
               onClick={() => updateParam('category', cat.slug)}
-              className={`px-5 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-full whitespace-nowrap transition ${
+              className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-full whitespace-nowrap transition ${
                 currentCategory === cat.slug
-                  ? 'bg-[#151515] text-white'
+                  ? 'bg-[#151515] text-white shadow-2xs'
                   : 'text-gray-700 bg-gray-100/80 hover:text-black hover:bg-gray-200/70'
               }`}
             >
@@ -114,16 +114,16 @@ export default function CatalogPage() {
         </div>
 
         {/* Search & Sort */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:w-64">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-shrink-0">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:w-56">
             <input
               type="text"
-              placeholder="Buscar modelo o temática..."
+              placeholder="Buscar modelo..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 text-sm rounded-full border border-gray-300 bg-gray-50/60 focus:bg-white focus:outline-none focus:border-black transition"
+              className="w-full pl-9 pr-8 py-2 text-sm rounded-full border border-gray-300 bg-gray-50/60 focus:bg-white focus:outline-none focus:border-black transition"
             />
-            <Search size={16} className="absolute left-3 top-3 text-gray-500" />
+            <Search size={15} className="absolute left-3 top-2.5 text-gray-500" />
             {searchInput && (
               <button
                 type="button"
@@ -133,17 +133,17 @@ export default function CatalogPage() {
                 }}
                 className="absolute right-3 top-2.5 text-gray-500 hover:text-gray-800"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             )}
           </form>
 
-          <div className="flex items-center justify-between sm:justify-start gap-2 border border-gray-300 rounded-full px-4 py-2.5 text-sm text-gray-800 bg-white">
-            <ArrowUpDown size={15} className="text-gray-500 flex-shrink-0" />
+          <div className="flex items-center justify-between sm:justify-start gap-2 border border-gray-300 rounded-full px-3.5 py-2 text-sm text-gray-800 bg-white flex-shrink-0">
+            <ArrowUpDown size={14} className="text-gray-500 flex-shrink-0" />
             <select
               value={currentSort}
               onChange={(e) => updateParam('sort', e.target.value)}
-              className="bg-transparent focus:outline-none text-sm font-semibold cursor-pointer w-full"
+              className="bg-transparent focus:outline-none text-xs sm:text-sm font-bold cursor-pointer w-full"
             >
               <option value="-createdAt">Más nuevos</option>
               <option value="basePrice">Menor precio</option>

@@ -21,7 +21,9 @@ export function getProductImageUrl(
   if (
     imagePathOrPublicId.startsWith('http://') ||
     imagePathOrPublicId.startsWith('https://') ||
-    imagePathOrPublicId.startsWith('/')
+    imagePathOrPublicId.startsWith('/') ||
+    imagePathOrPublicId.startsWith('data:') ||
+    imagePathOrPublicId.startsWith('blob:')
   ) {
     return imagePathOrPublicId;
   }
@@ -560,10 +562,15 @@ export async function fetchProducts(params?: {
           p.tags.some((t) => t.toLowerCase().includes(q))
       );
     }
+    const getEffectivePrice = (p: Product) =>
+      typeof p.salePrice === 'number' && p.salePrice > 0 && p.salePrice < p.basePrice
+        ? p.salePrice
+        : p.basePrice;
+
     if (params?.sort === 'basePrice') {
-      filtered.sort((a, b) => a.basePrice - b.basePrice);
+      filtered.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
     } else if (params?.sort === '-basePrice') {
-      filtered.sort((a, b) => b.basePrice - a.basePrice);
+      filtered.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
     }
     return {
       data: filtered,
@@ -652,9 +659,13 @@ export async function createOrderDraft(data: {
     let discount = 0;
     const orderItems = data.items.map((item) => {
       const prod = allProducts.find((p) => p._id === item.productId);
-      const unitPrice = prod?.basePrice || 2899;
-      const effectiveUnit =
-        unitPrice === 2899
+      const baseUnitPrice = prod?.basePrice || 2899;
+      const offerUnitPrice =
+        prod?.salePrice && prod.salePrice > 0 && prod.salePrice < baseUnitPrice
+          ? prod.salePrice
+          : baseUnitPrice;
+      const tierUnitPrice =
+        baseUnitPrice === 2899
           ? totalQty >= 80
             ? 1699
             : totalQty >= 50
@@ -662,8 +673,9 @@ export async function createOrderDraft(data: {
             : totalQty >= 20
             ? 2199
             : 2899
-          : unitPrice;
-      const lineSubtotal = unitPrice * item.qty;
+          : baseUnitPrice;
+      const effectiveUnit = Math.min(offerUnitPrice, tierUnitPrice);
+      const lineSubtotal = baseUnitPrice * item.qty;
       const lineTotal = effectiveUnit * item.qty;
       subtotal += lineSubtotal;
       discount += lineSubtotal - lineTotal;
@@ -672,8 +684,8 @@ export async function createOrderDraft(data: {
         productId: item.productId,
         name: prod?.name || 'Molde Moldecito',
         qty: item.qty,
-        unitPrice,
-        discountPct: Math.round(((unitPrice - effectiveUnit) / unitPrice) * 100),
+        unitPrice: effectiveUnit,
+        discountPct: Math.round(((baseUnitPrice - effectiveUnit) / baseUnitPrice) * 100),
         lineTotal,
       };
     });
@@ -705,18 +717,18 @@ export async function createOrderDraft(data: {
     saveLocalOrders([newOrder, ...existingOrders]);
 
     const itemLines = orderItems
-      .map((i) => `- ${i.name} ×${i.qty} = $${i.lineTotal.toLocaleString('es-AR')}`)
+      .map((i) => `- ${i.name} x${i.qty} = $${i.lineTotal.toLocaleString('es-AR')}`)
       .join('\n');
 
     const text = encodeURIComponent(
-      `Hola Moldecito! Quiero encargar el pedido #${shortId} (${totalQty} u. en total).\n\n` +
-        `📦 *Productos:*\n${itemLines}\n\n` +
-        (discount > 0 ? `🎁 *Ahorro por cantidad:* -$${discount.toLocaleString('es-AR')}\n` : '') +
-        `🚚 *Envío:* ${shippingCost === 0 ? 'Gratis' : `$${shippingCost.toLocaleString('es-AR')}`}\n` +
-        `✅ *TOTAL: $${total.toLocaleString('es-AR')}*\n\n` +
-        `👤 *Cliente:* ${data.customer.name} (${data.customer.phone})\n` +
-        `📍 *Entrega:* ${data.shipping.address}, ${data.shipping.city} (CP ${data.shipping.zip}) — ${data.shipping.zone}\n` +
-        (data.notes ? `📝 *Notas:* ${data.notes}\n` : '')
+      `Hola Moldecito! Quiero encargar el pedido *#${shortId}* (${totalQty} u. en total).\n\n` +
+        `*Productos:*\n${itemLines}\n\n` +
+        (discount > 0 ? `*Descuento aplicado:* -$${discount.toLocaleString('es-AR')}\n` : '') +
+        `*Envío:* ${shippingCost === 0 ? 'Gratis' : `$${shippingCost.toLocaleString('es-AR')}`}\n` +
+        `*TOTAL: $${total.toLocaleString('es-AR')}*\n\n` +
+        `*Cliente:* ${data.customer.name} (${data.customer.phone})\n` +
+        `*Entrega:* ${data.shipping.address}, ${data.shipping.city} (CP ${data.shipping.zip}) - ${data.shipping.zone}\n` +
+        (data.notes ? `*Notas:* ${data.notes}\n` : '')
     );
     const whatsappUrl = `https://wa.me/${settings.whatsappNumber}?text=${text}`;
     return {

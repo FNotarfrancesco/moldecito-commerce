@@ -76,9 +76,9 @@ export function buildWhatsAppMessage(
 ): string {
   const totalQty = items.reduce((acc, i) => acc + i.qty, 0);
   const lines = [
-    `Hola! Quiero encargar el pedido #${orderId} (${totalQty} u. en total).`,
+    `Hola Moldecito! Quiero encargar el pedido *#${orderId}* (${totalQty} u. en total).`,
     '',
-    '📦 *Productos:*',
+    '*Productos:*',
   ];
 
   for (const item of items) {
@@ -87,29 +87,24 @@ export function buildWhatsAppMessage(
       effectiveUnit < item.unitPrice
         ? `${formatCurrency(effectiveUnit)} c/u (precio lista ${formatCurrency(item.unitPrice)})`
         : `${formatCurrency(item.unitPrice)} c/u`;
-    lines.push(`- ${item.name} ×${item.qty} @ ${priceNote} = ${formatCurrency(item.lineTotal)}`);
+    lines.push(`- ${item.name} x${item.qty} @ ${priceNote} = ${formatCurrency(item.lineTotal)}`);
   }
 
   lines.push(
     '',
-    `💰 *Subtotal:* ${formatCurrency(totals.subtotal)}`,
-    `🎁 *Descuento vol.:* -${formatCurrency(totals.discount)}`,
-    `🚚 *Envío:* ${formatCurrency(totals.shipping)}`,
-    `✅ *TOTAL: ${formatCurrency(totals.total)}*`,
+    `*Subtotal:* ${formatCurrency(totals.subtotal)}`,
+    ...(totals.discount > 0 ? [`*Descuento aplicado:* -${formatCurrency(totals.discount)}`] : []),
+    `*Envío:* ${totals.shipping === 0 ? 'Gratis' : formatCurrency(totals.shipping)}`,
+    `*TOTAL: ${formatCurrency(totals.total)}*`,
     '',
-    `👤 *Cliente:* ${customer.name}`,
-    `📱 *Tel:* ${formatPhoneForWhatsApp(customer.phone)}`,
-    `📧 *Email:* ${customer.email}`,
-    '',
-    `📍 *Envío a:* ${shipping.address}, ${shipping.city} (CP ${shipping.zip})`,
-    `🗺️ *Zona:* ${shipping.zone}`,
+    `*Cliente:* ${customer.name} (${formatPhoneForWhatsApp(customer.phone)})`,
+    `*Email:* ${customer.email}`,
+    `*Entrega:* ${shipping.address}, ${shipping.city} (CP ${shipping.zip}) - ${shipping.zone}`,
   );
 
   if (notes.trim()) {
-    lines.push('', `📝 *Notas:* ${notes}`);
+    lines.push(`*Notas:* ${notes}`);
   }
-
-  lines.push('', '— Moldecito 🍪');
 
   return lines.join('\n');
 }

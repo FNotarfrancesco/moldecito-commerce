@@ -19,6 +19,7 @@ import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminLayout from './components/admin/AdminLayout';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
+import AdminCustomersPage from './pages/admin/AdminCustomersPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboardPage />} />
               <Route path="ordenes" element={<AdminOrdersPage />} />
+              <Route path="clientes" element={<AdminCustomersPage />} />
               <Route path="productos" element={<AdminProductsPage />} />
               <Route path="categorias" element={<AdminCategoriesPage />} />
               <Route path="configuracion" element={<AdminSettingsPage />} />
